@@ -1,0 +1,813 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap');
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, [data-theme="dark"], .dark *));
+
+:root,
+html.dark,
+[data-theme="dark"] {
+  --bg-primary: #020617; /* Slate-950 */
+  --bg-secondary: #0f172a; /* Slate-900 */
+  --bg-surface: #0f172a;
+  --bg-card: rgba(15, 23, 42, 0.65);
+  --bg-input: #020617;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-default: #1e293b;
+  --border-strong: #334155;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-contrast: #ffffff;
+  --color-success: #10b981;
+  --color-danger: #f43f5e;
+  --color-warning: #f59e0b;
+  --color-info: #38bdf8;
+  --header-bg: rgba(2, 6, 23, 0.85);
+
+  --background: #020617;
+  --foreground: #f1f5f9;
+  --font-geist-sans: "Geist", "Plus Jakarta Sans", sans-serif;
+  --font-geist-mono: "Geist Mono", monospace;
+}
+
+html.light,
+[data-theme="light"] {
+  --bg-primary: #f8fafc; /* Slate-50 */
+  --bg-secondary: #ffffff; /* White */
+  --bg-surface: #ffffff;
+  --bg-card: #ffffff;
+  --bg-input: #ffffff;
+  --border-subtle: #e2e8f0;
+  --border-default: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a; /* Slate-900 */
+  --text-secondary: #334155; /* Slate-700 - WCAG AA 8.3:1 */
+  --text-muted: #64748b; /* Slate-500 - WCAG AA 4.6:1 */
+  --accent: #4f46e5; /* Indigo-600 - WCAG AA 5.8:1 */
+  --accent-hover: #4338ca;
+  --accent-contrast: #ffffff;
+  --color-success: #15803d; /* Emerald-700 - WCAG AA 4.8:1 */
+  --color-danger: #be123c; /* Rose-700 - WCAG AA 5.6:1 */
+  --color-warning: #b45309; /* Amber-700 - WCAG AA 4.6:1 */
+  --color-info: #0369a1; /* Sky-700 */
+  --header-bg: rgba(255, 255, 255, 0.9);
+
+  --background: #f8fafc;
+  --foreground: #0f172a;
+}
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans), "Plus Jakarta Sans", sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+[id] {
+  scroll-margin-top: 5rem;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* ==========================================================================
+   LIGHT THEME OVERRIDES (Comprehensive, high-contrast, WCAG AA compliant)
+   ========================================================================== */
+
+html.light body {
+  background-color: var(--bg-primary) !important;
+  color: var(--text-primary) !important;
+}
+
+/* Background overrides */
+html.light .bg-slate-950 {
+  background-color: var(--bg-primary) !important;
+}
+
+html.light .bg-slate-950\/80,
+html.light .bg-slate-950\/85,
+html.light .bg-slate-950\/90,
+html.light .bg-slate-950\/75,
+html.light .bg-slate-950\/70,
+html.light .bg-slate-950\/65,
+html.light .bg-slate-950\/60,
+html.light .bg-slate-950\/50,
+html.light .bg-slate-950\/45,
+html.light .bg-slate-950\/40,
+html.light .bg-slate-950\/30,
+html.light .bg-slate-950\/20 {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+html.light .bg-slate-900,
+html.light .bg-slate-900\/60,
+html.light .bg-slate-900\/50,
+html.light .bg-slate-900\/40,
+html.light .bg-slate-900\/35,
+html.light .bg-slate-900\/30,
+html.light .bg-slate-900\/25,
+html.light .bg-slate-900\/20,
+html.light .bg-slate-900\/15,
+html.light .bg-slate-900\/10,
+html.light .bg-slate-850 {
+  background-color: #ffffff !important;
+}
+
+html.light .hover\:bg-slate-950\/40:hover {
+  background-color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+html.light .bg-slate-800,
+html.light .bg-slate-850 {
+  background-color: #f1f5f9 !important;
+}
+
+html.light .glass-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04) !important;
+  color: #0f172a !important;
+}
+
+html.light .glass-card:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Border overrides */
+html.light .border-slate-950,
+html.light .border-slate-900,
+html.light .border-slate-900\/80,
+html.light .border-slate-900\/50,
+html.light .border-slate-850,
+html.light .border-slate-800,
+html.light .border-slate-800\/60,
+html.light .border-slate-800\/40,
+html.light .border-slate-700 {
+  border-color: #e2e8f0 !important;
+}
+
+html.light .divide-slate-800\/40 > * + *,
+html.light .divide-slate-800 > * + *,
+html.light .divide-slate-900 > * + * {
+  border-color: #e2e8f0 !important;
+}
+
+/* Text overrides in Light Mode */
+html.light .text-white {
+  color: #0f172a !important;
+}
+
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #1e293b !important;
+}
+
+html.light .text-slate-300,
+html.light .text-slate-350 {
+  color: #334155 !important;
+}
+
+html.light .text-slate-400 {
+  color: #475569 !important;
+}
+
+html.light .text-slate-450,
+html.light .text-slate-500 {
+  color: #64748b !important;
+}
+
+/* High-contrast KPI & Financial Metric Colors (Crucial for Light Mode) */
+html.light .text-emerald-400,
+html.light .text-emerald-450,
+html.light .text-emerald-500,
+html.light .text-emerald-600 {
+  color: #15803d !important; /* Emerald-700 - high contrast green on white (4.8:1) */
+}
+
+html.light .text-rose-400,
+html.light .text-rose-450,
+html.light .text-rose-455,
+html.light .text-rose-500,
+html.light .text-rose-550,
+html.light .text-rose-600 {
+  color: #be123c !important; /* Rose-700 - high contrast red on white (5.6:1) */
+}
+
+html.light .text-amber-400,
+html.light .text-amber-450,
+html.light .text-amber-500 {
+  color: #b45309 !important; /* Amber-700 - high contrast amber on white (4.6:1) */
+}
+
+html.light .text-indigo-400,
+html.light .text-indigo-300 {
+  color: #4f46e5 !important; /* Indigo-600 - high contrast purple on white (5.8:1) */
+}
+
+/* Badges / status pills in light mode */
+html.light .bg-emerald-500\/10,
+html.light .bg-emerald-500\/20 {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #065f46 !important;
+}
+html.light .bg-emerald-500\/10 *,
+html.light .bg-emerald-500\/20 * {
+  color: #065f46 !important;
+}
+
+html.light .bg-rose-500\/10,
+html.light .bg-rose-500\/20 {
+  background-color: #fef2f2 !important;
+  border-color: #fecdd3 !important;
+  color: #9f1239 !important;
+}
+html.light .bg-rose-500\/10 *,
+html.light .bg-rose-500\/20 * {
+  color: #9f1239 !important;
+}
+
+html.light .bg-amber-500\/10,
+html.light .bg-amber-500\/20 {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #92400e !important;
+}
+html.light .bg-amber-500\/10 *,
+html.light .bg-amber-500\/20 * {
+  color: #92400e !important;
+}
+
+html.light .bg-indigo-500\/10,
+html.light .bg-indigo-500\/20 {
+  background-color: #eef2ff !important;
+  border-color: #c7d2fe !important;
+  color: #3730a3 !important;
+}
+html.light .bg-indigo-500\/10 *,
+html.light .bg-indigo-500\/20 * {
+  color: #3730a3 !important;
+}
+
+/* Preserve White text on primary buttons */
+html.light .bg-indigo-600,
+html.light .bg-indigo-600 *,
+html.light .bg-indigo-500,
+html.light .bg-indigo-500 *,
+html.light .bg-\[\#635BFF\],
+html.light .bg-\[\#635BFF\] *,
+html.light button.bg-indigo-600,
+html.light button.bg-indigo-600 *,
+html.light button.bg-\[\#635BFF\],
+html.light button.bg-\[\#635BFF\] *,
+html.light .glow-button,
+html.light .glow-button * {
+  color: #ffffff !important;
+}
+
+/* Inputs in light mode (Exclude range sliders so track remains visible) */
+html.light input:not([type="range"]),
+html.light select,
+html.light textarea {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+html.light input:not([type="range"]):focus,
+html.light select:focus,
+html.light textarea:focus {
+  border-color: #4f46e5 !important;
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15) !important;
+}
+
+/* Range sliders */
+input[type="range"] {
+  accent-color: #6366f1;
+}
+
+/* Only the hero overlay slider has .custom-slider-input */
+.custom-slider-input,
+html.light .custom-slider-input {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Standard range sliders (Dashboard, PriceSensitivity, etc.) */
+html.light input[type="range"]:not(.custom-slider-input) {
+  background-color: #cbd5e1 !important;
+  height: 6px !important;
+  border-radius: 9999px !important;
+}
+
+html.light input[type="range"]:not(.custom-slider-input)::-webkit-slider-runnable-track {
+  background-color: #cbd5e1 !important;
+  height: 6px;
+  border-radius: 9999px;
+}
+
+html.dark input[type="range"]:not(.custom-slider-input) {
+  background-color: #1e293b !important;
+  height: 6px !important;
+  border-radius: 9999px !important;
+}
+
+html.dark input[type="range"]:not(.custom-slider-input)::-webkit-slider-runnable-track {
+  background-color: #1e293b !important;
+  height: 6px;
+  border-radius: 9999px;
+}
+
+/* Table rows in light mode */
+html.light thead th {
+  color: #475569 !important;
+}
+html.light tbody tr:hover {
+  background-color: rgba(241, 245, 249, 0.7) !important;
+}
+
+
+
+/* ==========================================================================
+   COMPARISON SECTION (Robust dark/light separation)
+   ========================================================================== */
+
+.comparison-section-title {
+  color: #ffffff;
+}
+html.light .comparison-section-title {
+  color: #0f172a !important;
+}
+
+.comparison-table-wrapper {
+  background-color: #020617;
+  border-color: #1e293b;
+  color: #f8fafc;
+}
+html.light .comparison-table-wrapper {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.comparison-immo-header {
+  background-color: rgba(99, 102, 241, 0.05);
+  color: #a5b4fc;
+  border-left-color: rgba(99, 102, 241, 0.1);
+  border-right-color: rgba(99, 102, 241, 0.1);
+}
+html.light .comparison-immo-header {
+  background-color: #eef2ff !important;
+  color: #4338ca !important;
+  border-left-color: #e0e7ff !important;
+  border-right-color: #e0e7ff !important;
+}
+
+.comparison-immo-cell {
+  background-color: rgba(99, 102, 241, 0.05);
+  border-left-color: rgba(99, 102, 241, 0.1);
+  border-right-color: rgba(99, 102, 241, 0.1);
+}
+html.light .comparison-immo-cell {
+  background-color: #f5f7ff !important;
+  border-left-color: #e0e7ff !important;
+  border-right-color: #e0e7ff !important;
+}
+
+.comparison-immo-text {
+  color: #ffffff;
+}
+html.light .comparison-immo-text {
+  color: #0f172a !important;
+}
+
+.comparison-other-header {
+  color: #94a3b8;
+}
+html.light .comparison-other-header {
+  color: #475569 !important;
+}
+
+.comparison-other-text {
+  color: #64748b;
+}
+html.light .comparison-other-text {
+  color: #475569 !important;
+}
+
+.comparison-row-border {
+  border-color: #1e293b;
+}
+html.light .comparison-row-border {
+  border-color: #e2e8f0 !important;
+}
+
+.glow-button {
+  box-shadow: 0 0 20px rgba(79, 70, 229, 0.35);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glow-button:hover {
+  box-shadow: 0 0 30px rgba(99, 102, 241, 0.55);
+  transform: translateY(-1px);
+}
+
+.print-chart-container {
+  position: absolute !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  width: 320px;
+  height: 185px;
+  overflow: hidden;
+}
+
+/* Helper to preload and layout tabs in DOM for printing without displaying them on screen */
+.print-tab-hidden {
+  position: absolute !important;
+  left: -9999px !important;
+  top: 0 !important;
+  width: 100% !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Force page size/margins & safe content area */
+  @page {
+    size: A4 portrait;
+    margin: 28mm 15mm 28mm 15mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #1e293b !important;
+  }
+
+  /* Safe content areas - complete sections flow naturally but avoid inner page break on small boxes */
+  section, .print-page-section {
+    padding-top: 2mm !important;
+    padding-bottom: 2mm !important;
+    box-sizing: border-box !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  /* Prevent headings from separating from their content */
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    color: #0f172a !important;
+  }
+
+  /* Wrap headings + first block in .print-avoid-break to keep them together */
+  .print-avoid-break {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Hide heading decoration lines in print to avoid text overlaps */
+  .border-b-4, .border-b-2 {
+    border-bottom: none !important;
+  }
+
+  .print-chart-container {
+    position: static !important;
+    display: flex !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  /* Place Header & Footer completely inside safe margins */
+  .fixed-print-header {
+    position: fixed;
+    top: -20mm;
+    left: 0;
+    right: 0;
+    display: flex !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+    padding-bottom: 2px !important;
+  }
+
+  .fixed-print-footer {
+    position: fixed;
+    bottom: -20mm;
+    left: 0;
+    right: 0;
+    display: flex !important;
+    border-top: 1px solid #cbd5e1 !important;
+    padding-top: 2px !important;
+  }
+  
+  .no-print {
+    display: none !important;
+  }
+
+  .print-area {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: #ffffff !important;
+    color: #1e293b !important;
+  }
+
+  /* Standard Card Systematics (White Paper Concept) */
+  .glass-card, .print-card, .bg-slate-900\/40, .bg-slate-950\/40, .bg-slate-950\/75, .bg-slate-900\/60, .bg-slate-900\/25, .bg-slate-950\/45, .bg-slate-950\/30, .bg-slate-950\/20, .bg-slate-900\/10, .bg-slate-950\/60, .bg-slate-950, .bg-slate-900, .bg-slate-950\/50 {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Direct text overrides inside standard cards */
+  .glass-card *, .print-card *, .bg-slate-900\/40 *, .bg-slate-950\/40 *, .bg-slate-950\/75 *, .bg-slate-900\/60 *, .bg-slate-950\/45 *, .bg-slate-950\/30 *, .bg-slate-950\/20 *, .bg-slate-900\/10 *, .bg-slate-950\/60 *, .bg-slate-950 *, .bg-slate-900 *, .bg-slate-950\/50 * {
+    color: #0f172a !important;
+  }
+
+  /* Secondary texts */
+  .text-slate-400, .text-slate-500, .text-slate-600, .print-text-muted {
+    color: #475569 !important;
+  }
+
+  /* Dark Card Highlight (only used for Investment Vote on Deckblatt) */
+  .print-card-dark {
+    background: #0f172a !important;
+    border: 1px solid #1e293b !important;
+    color: #ffffff !important;
+  }
+  .print-card-dark * {
+    color: #ffffff !important;
+  }
+  .print-card-dark .text-slate-400, .print-card-dark .text-slate-500 {
+    color: #e2e8f0 !important;
+  }
+
+  /* Success Card Override (Chancen) */
+  .bg-emerald-500\/10, .bg-emerald-500\/20, .bg-emerald-950\/10, .print-card-success {
+    background: #ecfdf5 !important;
+    border: 1px solid #a7f3d0 !important;
+    color: #065f46 !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .bg-emerald-500\/10 *, .bg-emerald-500\/20 *, .bg-emerald-950\/10 *, .print-card-success * {
+    color: #065f46 !important;
+  }
+
+  /* Warning Card Override */
+  .bg-amber-500\/10, .bg-amber-500\/20, .bg-amber-950\/10, .print-card-warning {
+    background: #fffbeb !important;
+    border: 1px solid #fde68a !important;
+    color: #92400e !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .bg-amber-500\/10 *, .bg-amber-500\/20 *, .bg-amber-950\/10 *, .print-card-warning * {
+    color: #92400e !important;
+  }
+
+  /* Danger Card Override (Risiken & Warnings) */
+  .bg-rose-500\/10, .bg-rose-950\/20, .bg-rose-500\/20, .print-card-danger {
+    background: #fef2f2 !important;
+    border: 1px solid #fee2e2 !important;
+    color: #991b1b !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .bg-rose-500\/10 *, .bg-rose-950\/20 *, .bg-rose-500\/20 *, .print-card-danger * {
+    color: #991b1b !important;
+  }
+
+  /* Info Card Override */
+  .bg-indigo-500\/10, .bg-indigo-650\/5, .bg-indigo-950\/20, .bg-indigo-900\/20, .print-card-info {
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1e3a8a !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .bg-indigo-500\/10 *, .bg-indigo-650\/5 *, .bg-indigo-950\/20 *, .bg-indigo-900\/20 *, .print-card-info * {
+    color: #1e3a8a !important;
+  }
+
+  .print-border, .border-slate-800, .border-slate-900, .border-slate-850 {
+    border-color: #cbd5e1 !important;
+  }
+  
+  tr, .print-avoid-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .print-page-break-before {
+    page-break-before: always;
+    break-before: page;
+  }
+
+  .print-page-break-after {
+    page-break-after: always;
+    break-after: page;
+  }
+
+  /* Recharts ResponsiveContainer Print Fixes */
+  .recharts-responsive-container {
+    width: 100% !important;
+    height: 250px !important;
+    min-height: 250px !important;
+    display: block !important;
+  }
+
+  svg {
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  /* Force chart labels, legends, and texts to print in dark text on white paper */
+  .recharts-text, .recharts-label, .recharts-legend-item-text, svg text, svg tspan, svg text *, svg tspan * {
+    fill: #0f172a !important;
+    color: #0f172a !important;
+    font-size: 8.5px !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  .recharts-cartesian-grid-horizontal line,
+  .recharts-cartesian-grid-vertical line {
+    stroke: #e2e8f0 !important;
+    stroke-opacity: 0.8 !important;
+  }
+
+  /* Map iframe styling in print */
+  iframe {
+    display: block !important;
+    width: 100% !important;
+    height: 350px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 12px !important;
+  }
+
+  /* Invert canvas charts for dark text/elements on white background */
+  canvas {
+    filter: invert(1) hue-rotate(180deg) !important;
+    max-width: 100% !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .print-tab-hidden {
+    position: relative !important;
+    left: 0 !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Scale down table cell padding and font-size in print to fit A4 */
+  .print-card table th, .print-card table td, table th, table td {
+    padding: 3px 5px !important;
+    font-size: 8.5px !important;
+    line-height: 1.15 !important;
+  }
+
+  .print-page-val::after {
+    content: counter(page) " / " counter(pages);
+  }
+
+  .print-text-emerald-700, .print-text-emerald-700 * {
+    color: #15803d !important;
+  }
+  .print-text-amber-700, .print-text-amber-700 * {
+    color: #b45309 !important;
+  }
+  .print-text-orange-700, .print-text-orange-700 * {
+    color: #c2410c !important;
+  }
+  .print-text-red-700, .print-text-red-700 * {
+    color: #b91c1c !important;
+  }
+  .print-text-indigo, .print-text-indigo * {
+    color: #4f46e5 !important;
+  }
+  .print-text-orange, .print-text-orange * {
+    color: #f97316 !important;
+  }
+  .print-text-slate, .print-text-slate * {
+    color: #64748b !important;
+  }
+
+  /* Specific color overrides for tailwind classes inside print area cards */
+  .print-area .text-emerald-600, 
+  .print-area .text-emerald-500,
+  .print-area .text-emerald-450, 
+  .print-area .text-emerald-450 *,
+  .print-area .text-emerald-400,
+  .print-text-success,
+  .print-text-success * {
+    color: #16a34a !important; /* emerald-600 */
+  }
+
+  .print-area .text-amber-650,
+  .print-area .text-amber-600, 
+  .print-area .text-amber-500,
+  .print-text-warning,
+  .print-text-warning * {
+    color: #d97706 !important; /* amber-600 */
+  }
+
+  .print-area .text-rose-650,
+  .print-area .text-rose-600, 
+  .print-area .text-rose-500,
+  .print-area .text-rose-550,
+  .print-area .text-rose-450,
+  .print-area .text-rose-400,
+  .print-text-danger,
+  .print-text-danger * {
+    color: #dc2626 !important; /* rose-600 */
+  }
+}
+
+/* Custom Range Slider Input styling */
+.custom-slider-input::-webkit-slider-runnable-track {
+  background: transparent;
+}
+.custom-slider-input::-moz-range-track {
+  background: transparent;
+}
+.custom-slider-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #635BFF;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  cursor: pointer;
+  margin-top: -6px; /* center it horizontally/vertically */
+  transition: transform 0.1s, background-color 0.15s;
+}
+.custom-slider-input::-webkit-slider-thumb:active {
+  transform: scale(1.2);
+  background: #5249f0;
+}
+.custom-slider-input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #635BFF;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  cursor: pointer;
+  transition: transform 0.1s, background-color 0.15s;
+}
+.custom-slider-input::-moz-range-thumb:active {
+  transform: scale(1.2);
+  background: #5249f0;
+}
+

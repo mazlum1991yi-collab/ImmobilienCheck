@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="de" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Immo-Check | KI-gestützte Immobilienanalyse für jedermann</title>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PDF.js (Mozilla) zum Auslesen von echten PDF-Dokumenten im Browser -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+
+    <!-- Firebase Config & App Logic -->
+    <script src="firebase-config.js?v=7"></script>
+    <script src="app.js?v=9" defer></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass-card {
+            background: rgba(30, 41, 59, 0.45);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glow-button {
+            box-shadow: 0 0 20px rgba(79, 70, 229, 0.4);
+            transition: all 0.3s ease;
+        }
+        .glow-button:hover {
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.6);
+            transform: translateY(-1px);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4f46e5; }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans antialiased overflow-x-hidden text-slate-300">
+
+    <!-- Header / Navigation -->
+    <header class="border-b border-slate-900 bg-slate-950/80 backdrop-blur-md sticky top-0 z-50 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="showPage('landing')">
+                <div class="bg-indigo-600 p-2.5 rounded-xl shadow-lg shadow-indigo-500/30 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                    </svg>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold tracking-tight text-white">Immo<span class="text-indigo-500">-Check</span></span>
+                    <span class="text-xs block text-slate-400 font-medium">Smarte Immobilienbewertung</span>
+                </div>
+            </div>
+
+            <!-- Login / Logout / Settings -->
+            <div class="flex items-center space-x-4">
+                <!-- Zahnrad-Button für Gemini API Key -->
+                <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white transition" title="Gemini-Einstellungen">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                </button>
+
+                <div id="user-status-logged-out" class="flex items-center space-x-3">
+                    <button onclick="openAuthModal('login')" class="text-sm font-semibold text-slate-300 hover:text-white transition">Einloggen</button>
+                    <button onclick="openAuthModal('register')" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm py-2 px-4 rounded-xl transition">Registrieren</button>
+                </div>
+                <div id="user-status-logged-in" class="hidden flex items-center space-x-4">
+                    <div class="text-right">
+                        <span id="user-email-display" class="text-sm font-semibold text-white block">investor@immo-check.de</span>
+                        <span id="user-credits-display" class="text-xs text-indigo-400 font-medium">Verbleibende Analysen: 3</span>
+                    </div>
+                    <button onclick="logout()" class="text-xs text-rose-400 hover:text-rose-300 font-semibold transition border border-rose-500/20 px-3 py-1.5 rounded-lg bg-rose-500/5 hover:bg-rose-500/10">Abmelden</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- SECTION 1: LANDING PAGE -->
+    <div id="landing-page" class="flex-1">
+        <!-- Hero Section -->
+        <section class="max-w-7xl mx-auto px-6 pt-16 pb-12 text-center space-y-6">
+            <span class="bg-indigo-500/10 text-indigo-400 text-xs font-bold px-4 py-1.5 rounded-full border border-indigo-500/25 tracking-wide uppercase">KI-gestützte Immobilienanalyse</span>
+            <h1 class="text-4xl md:text-6xl font-extrabold text-white tracking-tight max-w-4xl mx-auto leading-tight">
+                Immobilie kaufen oder nicht? <br><span class="bg-gradient-to-r from-indigo-400 to-indigo-600 bg-clip-text text-transparent">Entscheide mit der Sicherheit von Experten.</span>
+            </h1>
+            <p class="text-slate-400 text-base md:text-lg max-w-2xl mx-auto">
+                Lade einfach dein Exposé-PDF hoch. Unsere KI wertet alle Dokumente perfekt aus und zeigt dir Rendite, Steuervorteile, Sanierungskosten und Risiken auf einen Blick – ohne Vorwissen.
+            </p>
+            <div class="pt-4 flex flex-col sm:flex-row justify-center items-center gap-4">
+                <button onclick="openAuthModal('register')" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-4 px-8 rounded-xl transition duration-200 glow-button text-base w-full sm:w-auto">
+                    Kostenlose Test-Analyse starten
+                </button>
+                <a href="#pricing" class="text-sm font-semibold text-slate-300 hover:text-white transition py-3 px-6">Preise ansehen &rarr;</a>
+            </div>
+            <!-- Mock Dashboard Preview Image -->
+            <div class="pt-10 max-w-5xl mx-auto">
+                <div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-3 shadow-2xl relative group overflow-hidden">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent z-10"></div>
+                    <div class="bg-slate-950 rounded-xl overflow-hidden aspect-video border border-slate-800/80 flex items-center justify-center text-slate-600 relative">
+                        <!-- Stilisierte Dashboard Vorschau -->
+                        <div class="absolute inset-0 p-8 grid grid-cols-12 gap-4 text-left select-none opacity-40">
+                            <div class="col-span-3 space-y-3 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                                <div class="h-4 bg-slate-700 rounded w-3/4"></div>
+                                <div class="h-8 bg-slate-800 rounded"></div>
+                                <div class="h-8 bg-slate-800 rounded"></div>
+                            </div>
+                            <div class="col-span-6 space-y-3 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                                <div class="h-4 bg-slate-700 rounded w-1/2"></div>
+                                <div class="h-32 bg-slate-800 rounded"></div>
+                            </div>
+                            <div class="col-span-3 space-y-3 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                                <div class="h-4 bg-slate-700 rounded w-2/3"></div>
+                                <div class="h-24 bg-slate-800 rounded-full w-24 mx-auto"></div>
+                            </div>
+                        </div>
+                        <div class="z-20 text-center space-y-4">
+                            <div class="bg-indigo-600/10 text-indigo-400 p-4 rounded-full inline-block border border-indigo-500/20">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-white">Dashboard Live-Vorschau</h3>
+                            <button onclick="showDemoDashboard()" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-semibold py-2.5 px-5 rounded-lg transition text-sm">
+                                Demo-Daten laden
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pricing Section -->
+        <section id="pricing" class="max-w-7xl mx-auto px-6 py-20 border-t border-slate-900">
+            <div class="text-center max-w-3xl mx-auto space-y-4 mb-16">
+                <h2 class="text-3xl font-extrabold text-white tracking-tight">Einfache, transparente Preise</h2>
+                <p class="text-slate-400">
+                    Egal ob Kapitalanlage oder Eigennutzung. Wähle das passende Paket für deine Suche. Keine Abos, keine versteckten Kosten.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto items-stretch">
+                <!-- Paket 1 -->
+                <div class="glass-card rounded-3xl p-8 flex flex-col justify-between border border-slate-800 relative hover:border-slate-700 transition">
+                    <div>
+                        <h3 class="text-lg font-bold text-white">Starter-Check</h3>
+                        <p class="text-xs text-slate-400 mt-1">Perfekt für die erste Prüfung eines Objekts</p>
+                        <div class="my-6">
+                            <span class="text-4xl font-extrabold text-white">14,99 €</span>
+                            <span class="text-xs text-slate-500 block mt-1">Einmalige Zahlung</span>
+                        </div>
+                        <ul class="space-y-3.5 text-xs text-slate-300">
+                            <li class="flex items-center space-x-2.5">
+                                <svg class="w-4.5 h-4.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                <span>**1 vollständige Analyse**</span>
+                            </li>
+                            <li class="flex items-center space-x-2.5">
+                                <svg class="w-4.5 h-4.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                <span>Exposé PDF-Upload & KI-Auslesung</span>
+                            </li>
+                            <li class="flex items-center space-x-2.5">
+                                <svg class="w-4.5 h-4.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                <span>Live-Dashboard (Rendite, Cashflow)</span>
+                            </li>
+                            <li class="flex items-center space-x-2.5">
+                                <svg class="w-4.5 h-4.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                <span class="text-slate-500 line-through">PDF-Export ("Bank-Exposé")</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="mt-8 space-y-3">
+                        <button onclick="buyPackage('Starter-Check', 14.99)" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3 px-4 rounded-xl transition text-xs">
+                            Jetzt buchen
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Paket 2 -->
+                <div class="glass-card rounded-3xl p-8 flex flex-col justify-between border-2 border-indigo-600 relative hover:shadow-2xl hover:shadow-indigo-500/10 transition">
+                    <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-indigo-600 text-white text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full shadow-lg shadow-indigo-600/30">
+                        Bestseller
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-white flex items-center justify-between">
+                            Duo-Check
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-1">Für den Vergleich von Immobilien</p>
+                        <div class="my-6">
+                            <span class="text-4xl font-extrabold text-white">24,99 €</span>
+                            <span class="text-xs text-slate-500 block mt-1">Einmalige Zahlung (~12,50 € / Analyse)</span>
+                        </div>
+                        <ul class="space-y-3.5 text-xs text-slate-300">
+                            <li class="flex items-center space-x-2.5">
+                                <svg class="w-4.5 h-4.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                <span>**2 vollständige Analysen**</span>
+                            </li>
+                            <li class="flex items-center space-x-2.5">
+                                <svg class="w-4.5 h-4.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                <span>Exposé PDF-Upload & KI-Auslesung</span>
+                            </li>
+                            <li class="flex items-center space-x-2.5">
+                                <svg class="w-4.5 h-4.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                <span>Live-Dashboard (Rendite, Cashflow)</span>
+                            </li>
+                            <li class="flex items-center space-x-2.5">
+                                <svg class="w-4.5 h-4.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                <span>PDF-Export ("Bank-Exposé")</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="mt-8 space-y-3">
+                        <button onclick="buyPackage('Duo-Check', 24.99)" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl transition duration-200 shadow-lg shadow-indigo-600/30 text-xs glow-button">
+                            Jetzt sichern
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Paket 3 -->
+                <div class="glass-card rounded-3xl p-8 flex flex-col justify-between border border-slate-800 relative hover:border-slate-700 transition">
+                    <div>
+                        <h3 class="text-lg font-bold text-white">Investor-Check</h3>
+                        <p class="text-xs text-slate-400 mt-1">Für aktive Sucher und Sammler</p>
+                        <div class="my-6">
+                            <span class="text-4xl font-extrabold text-white">34,99 €</span>
+                            <span class="text-xs text-slate-500 block mt-1">Einmalige Zahlung (~11,66 € / Analyse)</span>
+                        </div>
+                        <ul class="space-y-3.5 text-xs text-slate-300">
+                            <li class="flex items-center space-x-2.5">
+                                <svg class="w-4.5 h-4.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                <span>**3 vollständige Analysen**</span>
+                            </li>
+                            <li class="flex items-center space-x-2.5">
+                                <svg class="w-4.5 h-4.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                <span>Exposé PDF-Upload & KI-Auslesung</span>
+                            </li>
+                            <li class="flex items-center space-x-2.5">
+                                <svg class="w-4.5 h-4.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                <span>Live-Dashboard (Rendite, Cashflow)</span>
+                            </li>
+                            <li class="flex items-center space-x-2.5">
+                                <svg class="w-4.5 h-4.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                <span>PDF-Export ("Bank-Exposé")</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="mt-8 space-y-3">
+                        <button onclick="buyPackage('Investor-Check', 34.99)" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3 px-4 rounded-xl transition text-xs">
+                            Jetzt sichern
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- SECTION 2: AUTH MODAL / POPUP -->
+    <div id="auth-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="glass-card max-w-md w-full rounded-3xl p-8 shadow-2xl relative space-y-5">
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-500 hover:text-white transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <div class="text-center space-y-2">
+                <h3 class="text-2xl font-extrabold text-white tracking-tight" id="auth-modal-title">Konto erstellen</h3>
+                <p class="text-xs text-slate-400" id="auth-modal-desc">Trage deine E-Mail-Adresse und ein Passwort ein, um fortzufahren.</p>
+            </div>
+            
+            <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+                <div>
+                    <label for="auth-email" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">E-Mail-Adresse</label>
+                    <input type="email" id="auth-email" required class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium transition" placeholder="deine@adresse.de">
+                </div>
+                <div>
+                    <label for="auth-password" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Passwort</label>
+                    <input type="password" id="auth-password" required class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium transition" placeholder="••••••••">
+                </div>
+                <button type="submit" id="auth-submit-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl transition duration-200 shadow-lg shadow-indigo-600/30 text-sm">
+                    Kostenlos registrieren
+                </button>
+            </form>
+
+            <p class="text-xs text-center text-slate-400">
+                <span id="auth-toggle-label">Schon registriert?</span> 
+                <button type="button" id="auth-toggle-mode" onclick="toggleAuthMode()" class="text-indigo-400 font-semibold hover:underline">Jetzt einloggen</button>
+            </p>
+
+            <div class="relative flex py-2 items-center">
+                <div class="flex-grow border-t border-slate-800"></div>
+                <span class="flex-shrink mx-4 text-slate-500 text-[10px] uppercase font-bold tracking-wider">Oder als Testnutzer mit</span>
+                <div class="flex-grow border-t border-slate-800"></div>
+            </div>
+
+            <!-- Zahlungsmethoden Buttons -->
+            <div class="grid grid-cols-3 gap-3">
+                <button onclick="simulatePayment('PayPal')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-xl border border-slate-700 text-xs font-bold text-white flex items-center justify-center transition">
+                    PayPal
+                </button>
+                <button onclick="simulatePayment('Apple Pay')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-xl border border-slate-700 text-xs font-bold text-white flex items-center justify-center transition">
+                    Apple Pay
+                </button>
+                <button onclick="simulatePayment('Google Pay')" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-xl border border-slate-700 text-xs font-bold text-white flex items-center justify-center transition">
+                    Google Pay
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MOCK/KI PDF UPLOAD LOADING MODAL -->
+    <div id="upload-loading-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="glass-card max-w-sm w-full rounded-3xl p-8 shadow-2xl text-center space-y-6 border border-indigo-500/30">
+            <div class="flex justify-center">
+                <div class="relative w-16 h-16 flex items-center justify-center">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-500 opacity-20"></span>
+                    <div class="rounded-2xl bg-indigo-600 p-4 shadow-lg shadow-indigo-600/30">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            <div class="space-y-2">
+                <h4 class="text-lg font-bold text-white" id="upload-loading-title">PDF-Exposé wird analysiert...</h4>
+                <p class="text-xs text-slate-400" id="upload-loading-desc">Google Gemini wertet Daten aus Dokumenten &amp; Mietverträgen aus.</p>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-700">
+                <div class="bg-indigo-500 h-full rounded-full animate-[loading_1.5s_ease-in-out_infinite]" style="width: 0%; animation-fill-mode: forwards; animation-name: loadProgress;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS / GEMINI CONFIG MODAL -->
+    <div id="settings-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="glass-card max-w-md w-full rounded-3xl p-8 shadow-2xl relative space-y-5">
+            <button onclick="closeSettingsModal()" class="absolute top-4 right-4 text-slate-500 hover:text-white transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <div class="text-center space-y-2">
+                <h3 class="text-2xl font-extrabold text-white tracking-tight">Gemini Einstellungen</h3>
+                <p class="text-xs text-slate-400">Trage deinen Gemini API-Key ein, um echte Exposés live zu analysieren.</p>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label for="settings-api-key" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Google Gemini API-Key</label>
+                    <input type="password" id="settings-api-key" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-medium transition" placeholder="AIzaSy...">
+                    <span class="text-[10px] text-slate-400 block mt-1.5 leading-relaxed">
+                        Kein Key vorhanden? Du kannst dir im <a href="https://aistudio.google.com/" target="_blank" class="text-indigo-400 hover:underline font-semibold">Google AI Studio</a> in 30 Sekunden kostenlos einen eigenen API-Key generieren.
+                    </span>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="saveSettings()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-4 rounded-xl transition duration-200 text-sm">
+                        Speichern
+                    </button>
+                    <button onclick="deleteSettings()" class="bg-rose-950/20 hover:bg-rose-900/40 text-rose-400 border border-rose-500/20 font-semibold py-3 px-4 rounded-xl transition text-sm">
+                        Key entfernen
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 3: PREMIUM DASHBOARD (Initially Hidden) -->
+    <div id="dashboard-page" class="hidden flex-1 flex flex-col">
+        <!-- Dashboard Sub-Header / Object Meta -->
+        <div class="border-b border-slate-900 bg-slate-900/40 px-6 py-4">
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="flex items-center space-x-2">
+                        <span class="bg-rose-500/10 text-rose-400 text-[10px] font-bold px-2 py-0.5 rounded border border-rose-500/20 uppercase">KI-Analyse</span>
+                        <h2 id="meta-adresse" class="text-xl font-bold text-white tracking-tight">Karl-Friedrich-Straße 76a, 44809 Bochum</h2>
+                    </div>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
+                        <span class="flex items-center"><svg class="w-4 h-4 mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"></path></svg> <span id="meta-flaeche">170 m² Wohnfläche</span></span>
+                        <span class="flex items-center"><svg class="w-4 h-4 mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg> <span id="meta-baujahr">Baujahr 1978</span></span>
+                        <span class="flex items-center"><svg class="w-4 h-4 mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg> <span id="meta-lage">Bochum Hofstede</span></span>
+                    </div>
+                </div>
+
+                <!-- Export & Umschalter & DOKUMENTEN UPLOAD BUTTON -->
+                <div class="flex items-center space-x-3">
+                    <!-- Echtes verstecktes File-Input-Feld für PDFs -->
+                    <input type="file" id="pdf-file-input" accept=".pdf" class="hidden" onchange="handleRealPdfUpload(event)">
+                    
+                    <button onclick="triggerPdfSelect()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-4 rounded-xl transition duration-200 shadow-lg shadow-indigo-600/30 text-xs flex items-center space-x-1.5 glow-button">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                        <span>Dokumente hochladen</span>
+                    </button>
+                    
+                    <button onclick="alert('PDF-Report wird generiert...')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 px-4 rounded-xl border border-slate-700 text-xs transition flex items-center space-x-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        <span>Bank-Exposé (PDF)</span>
+                    </button>
+                    <div class="bg-slate-950 p-1.5 rounded-xl border border-slate-800 flex items-center space-x-1">
+                        <button id="btn-mode-capital" onclick="setDashboardMode('capital')" class="bg-indigo-600 text-white font-bold py-1.5 px-3 rounded-lg text-xs transition">
+                            Kapitalanlage
+                        </button>
+                        <button id="btn-mode-owner" onclick="setDashboardMode('owner')" class="text-slate-400 hover:text-white font-bold py-1.5 px-3 rounded-lg text-xs transition">
+                            Eigennutzung
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Grid (3 Columns) -->
+        <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 lg:p-8 space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- COLUMN 1: INPUTS & HISTORY LIST (Left) - Span 4/12 -->
+                <section class="lg:col-span-4 space-y-6">
+                    <!-- SAVED PROPERTIES HISTORY -->
+                    <div id="property-history-card" class="hidden glass-card rounded-2xl p-5 shadow-lg border-l-4 border-indigo-600 space-y-3">
+                        <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+                            <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center space-x-2">
+                                <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                <span>Deine Analysen</span>
+                            </h3>
+                            <span class="text-[10px] bg-slate-800 text-slate-400 font-semibold px-2 py-0.5 rounded" id="history-count">0</span>
+                        </div>
+                        <div id="property-history-list" class="max-h-48 overflow-y-auto space-y-2 text-xs">
+                            <div class="text-slate-500 italic text-center py-2">Noch keine Analysen gespeichert.</div>
+                        </div>
+                    </div>
+
+                    <!-- Ankauf & Invest -->
+                    <div class="glass-card rounded-2xl p-5 shadow-lg border-l-4 border-indigo-500 space-y-4">
+                        <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                            <span class="bg-indigo-500/10 text-indigo-400 w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs">1</span>
+                            <span>Ankauf & Investition</span>
+                        </h3>
+                        <div class="space-y-3.5">
+                            <div>
+                                <label for="kaufpreis" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Kaufpreis</label>
+                                <input type="number" id="kaufpreis" value="250000" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                            </div>
+                            <div>
+                                <label for="sanierung" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Sanierungskosten</label>
+                                <input type="number" id="sanierung" value="30000" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div>
+                                    <label for="notar" class="block text-[8px] font-bold text-slate-400 uppercase tracking-wider mb-1">Notar/Gericht %</label>
+                                    <input type="number" step="0.1" id="notar" value="2.0" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2 px-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                                </div>
+                                <div>
+                                    <label for="grunderwerb" class="block text-[8px] font-bold text-slate-400 uppercase tracking-wider mb-1">Erwerbsteuer %</label>
+                                    <input type="number" step="0.1" id="grunderwerb" value="6.5" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2 px-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                                </div>
+                                <div>
+                                    <label for="makler" class="block text-[8px] font-bold text-slate-400 uppercase tracking-wider mb-1">Makler %</label>
+                                    <input type="number" step="0.01" id="makler" value="3.57" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2 px-2 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bank & Zins -->
+                    <div class="glass-card rounded-2xl p-5 shadow-lg border-l-4 border-emerald-500 space-y-4">
+                        <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                            <span class="bg-emerald-500/10 text-emerald-400 w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs">2</span>
+                            <span>Bank & Zins</span>
+                        </h3>
+                        <div class="space-y-3.5">
+                            <div>
+                                <label for="eigenkapital" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Eigenkapital</label>
+                                <input type="number" id="eigenkapital" value="50000" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="zins" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Sollzins % p.a.</label>
+                                    <input type="number" step="0.01" id="zins" value="3.85" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                                </div>
+                                <div>
+                                    <label for="tilgung" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Tilgung % p.a.</label>
+                                    <input type="number" step="0.01" id="tilgung" value="2.0" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Betrieb & Steuern -->
+                    <div class="glass-card rounded-2xl p-5 shadow-lg border-l-4 border-amber-500 space-y-4">
+                        <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                            <span class="bg-amber-500/10 text-amber-400 w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs">3</span>
+                            <span>Objektdaten & Steuern</span>
+                        </h3>
+                        <div class="space-y-3.5">
+                            <div>
+                                <label for="adresse" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Objekt-Adresse</label>
+                                <input type="text" id="adresse" value="Karl-Friedrich-Straße 76a, 44809 Bochum" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="flaeche" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Wohnfläche (m²)</label>
+                                    <input type="number" id="flaeche" value="170" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                                </div>
+                                <div>
+                                    <label for="baujahr" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Baujahr</label>
+                                    <input type="number" id="baujahr" value="1978" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="bodenrichtwert" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Bodenrichtwert (€/m²)</label>
+                                    <input type="number" id="bodenrichtwert" value="220" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                                </div>
+                                <div>
+                                    <label for="grundstuecksflaeche" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Grundstück (m²)</label>
+                                    <input type="number" id="grundstuecksflaeche" value="400" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="miete-m2" class="block id-miete-m2-label text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Miete / m² (Ist)</label>
+                                    <input type="number" step="0.1" id="miete-m2" value="9.50" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                                </div>
+                                <div>
+                                    <label for="steuersatz" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Steuersatz (%)</label>
+                                    <input type="number" id="steuersatz" value="42" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="mietspiegel" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Mietspiegel (€/m²)</label>
+                                    <input type="number" step="0.1" id="mietspiegel" value="11.50" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                                </div>
+                                <div>
+                                    <label for="kappungsgrenze" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Kappungsgrenze (%)</label>
+                                    <select id="kappungsgrenze" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-3 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-xs">
+                                        <option value="15" selected>15 % (Angespannt)</option>
+                                        <option value="20">20 % (Standard)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="bewirtschaftung" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Bewirtschaftungskosten p.a.</label>
+                                <input type="number" id="bewirtschaftung" value="2500" class="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-2.5 px-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold transition text-sm">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- COLUMN 2: KPIs & WATERFALL CHART (Middle) - Span 5/12 -->
+                <section class="lg:col-span-5 space-y-6">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+                            <span id="kpi-label-1" class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Gesamtinvest</span>
+                            <div class="mt-1">
+                                <span id="kpi-val-1" class="text-xl font-extrabold text-white tracking-tight">-</span>
+                                <span id="kpi-sub-1" class="text-[9px] block text-slate-500 mt-0.5">-</span>
+                            </div>
+                        </div>
+                        <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+                            <span id="kpi-label-2" class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Rendite</span>
+                            <div class="mt-1">
+                                <span id="kpi-val-2" class="text-xl font-extrabold text-indigo-400 tracking-tight">-</span>
+                                <span id="kpi-sub-2" class="text-[9px] block text-slate-500 mt-0.5">-</span>
+                            </div>
+                        </div>
+                        <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+                            <span id="kpi-label-3" class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Faktor</span>
+                            <div class="mt-1">
+                                <span id="kpi-val-3" class="text-xl font-extrabold text-white tracking-tight">-</span>
+                                <span id="kpi-sub-3" class="text-[9px] block text-slate-500 mt-0.5">-</span>
+                            </div>
+                        </div>
+                        <div id="kpi-card-4" class="glass-card rounded-2xl p-4 flex flex-col justify-between border-l-4 font-bold">
+                            <span id="kpi-label-4" class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Cashflow</span>
+                            <div class="mt-1">
+                                <span id="kpi-val-4" class="text-xl font-extrabold tracking-tight">-</span>
+                                <span id="kpi-sub-4" class="text-[9px] block text-slate-500 mt-0.5">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-white">Monatlicher Cashflow (Detail)</h3>
+                            <span class="text-[10px] bg-indigo-500/10 text-indigo-400 font-semibold px-2 py-0.5 rounded border border-indigo-500/20">Vor Steuern</span>
+                        </div>
+                        <div class="relative h-60 w-full">
+                            <canvas id="cashflowChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div id="rent-potential-box" class="glass-card rounded-2xl p-5 border-l-4 border-indigo-500 space-y-3.5 shadow-lg">
+                        <h4 class="text-xs font-bold text-white uppercase tracking-wider flex items-center space-x-2">
+                            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                            <span>Mietpotenzial & Erhöhungsspielraum</span>
+                        </h4>
+                        <div class="grid grid-cols-2 gap-4 text-xs">
+                            <div class="space-y-1">
+                                <span class="text-slate-400 block">Zulässige Erhöhung (Kappung):</span>
+                                <span id="potential-max-rent" class="text-white font-bold">-</span>
+                            </div>
+                            <div class="space-y-1">
+                                <span class="text-slate-400 block">Rendite-Hebel (Soll-Rendite):</span>
+                                <span id="potential-soll-yield" class="text-indigo-400 font-bold">-</span>
+                            </div>
+                        </div>
+                        <p id="potential-explanation" class="text-[11px] text-slate-300 leading-relaxed border-t border-slate-800 pt-2.5">
+                            Berechne das Erhöhungspotenzial...
+                        </p>
+                    </div>
+
+                    <div id="tax-alert-box" class="bg-rose-950/20 border border-rose-500/10 rounded-2xl p-5 flex items-start space-x-3.5 shadow-lg">
+                        <div class="bg-rose-600/10 p-2 rounded-xl text-rose-400 border border-rose-500/10">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        </div>
+                        <div>
+                            <h4 id="alert-title" class="text-xs font-bold text-white uppercase tracking-wider">Achtung: Energieeffizienz</h4>
+                            <p id="alert-text" class="text-[11px] text-slate-300 mt-1 leading-relaxed">
+                                Bei diesem Baujahr droht ein erhöhter Sanierungsbedarf. Übersteigt die Sanierung innerhalb der ersten 3 Jahre 15% des Gebäudewerts, gilt dies steuerlich als "anschaffungsnahe Herstellungskosten" (kein Sofortabzug möglich).
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- COLUMN 3: DONUT & NEBENKOSTEN-LISTE (Right) - Span 3/12 -->
+                <section class="lg:col-span-3 space-y-6">
+                    <div class="glass-card rounded-2xl p-5 shadow-xl space-y-4">
+                        <h3 class="text-sm font-bold text-white">Kostenstruktur</h3>
+                        <div class="relative h-44 w-full flex items-center justify-center">
+                            <canvas id="kostenChart"></canvas>
+                        </div>
+                        
+                        <div class="border-t border-slate-800 pt-4 space-y-2.5">
+                            <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Kaufnebenkosten (Detail)</h4>
+                            <table class="w-full text-xs text-left">
+                                <tbody class="divide-y divide-slate-800/40 text-slate-300">
+                                    <tr>
+                                        <td class="py-1.5 text-slate-400">Notar & Gericht</td>
+                                        <td id="nk-detail-notar-percent" class="py-1.5 text-right font-medium">2,0 %</td>
+                                        <td id="nk-detail-notar-euro" class="py-1.5 text-right font-bold text-white">- €</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-1.5 text-slate-400">Grunderwerbsteuer</td>
+                                        <td id="nk-detail-tax-percent" class="py-1.5 text-right font-medium">6,5 %</td>
+                                        <td id="nk-detail-tax-euro" class="py-1.5 text-right font-bold text-white">- €</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-1.5 text-slate-400">Maklerprovision</td>
+                                        <td id="nk-detail-agent-percent" class="py-1.5 text-right font-medium">3,57 %</td>
+                                        <td id="nk-detail-agent-euro" class="py-1.5 text-right font-bold text-white">- €</td>
+                                    </tr>
+                                    <tr class="font-bold border-t border-slate-700">
+                                        <td class="py-2 text-white">Summe Nebenkosten</td>
+                                        <td id="nk-detail-sum-percent" class="py-2 text-right text-indigo-400">12,07 %</td>
+                                        <td id="nk-detail-sum-euro" class="py-2 text-right text-indigo-400">- €</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- KI-Expertenmeinung -->
+                    <div class="glass-card rounded-2xl p-5 shadow-lg space-y-4">
+                        <div class="flex items-center space-x-2 text-indigo-400 font-bold text-xs pb-3 border-b border-slate-800">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                            <span class="text-white">KI-Expertenmeinung</span>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="space-y-2">
+                                <span class="text-[10px] font-bold text-rose-400 uppercase tracking-widest block">Risiken</span>
+                                <ul id="ai-risiken-list" class="text-[11px] text-slate-300 space-y-2 list-disc list-inside leading-relaxed">
+                                    <li>Feuchter Keller vermutet (Baujahr 1978). Abdichtung prüfen.</li>
+                                    <li>Gewerbe-Mindererlös durch hohe Inflation.</li>
+                                </ul>
+                            </div>
+
+                            <div class="space-y-2">
+                                <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest block">Chancen</span>
+                                <ul id="ai-chancen-list" class="text-[11px] text-slate-300 space-y-2 list-disc list-inside leading-relaxed">
+                                    <li>Einstiegspreis liegt unter regionalem Marktwert.</li>
+                                    <li>Hohes Potenzial für Eigennutzungsersparnis.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- LOCATION ANALYSIS & MAP (Full Width) -->
+            <section class="glass-card rounded-2xl p-6 shadow-xl space-y-4 mt-6">
+                <div class="border-b border-slate-800 pb-4">
+                    <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                        <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span>Lageanalyse & POI-Check (Mikro- & Makrolage)</span>
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1">Standortbewertung und Entfernungen zu den wichtigsten Punkten der Infrastruktur</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                    <div class="lg:col-span-5 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 relative h-80 min-h-[300px]">
+                        <iframe id="google-map-iframe" width="100%" height="100%" frameborder="0" style="border:0; filter: grayscale(0.2) contrast(1.1) invert(0.05);" allowfullscreen="" loading="lazy"></iframe>
+                    </div>
+
+                    <div class="lg:col-span-3 glass-card rounded-2xl p-5 border border-slate-800/80 space-y-3.5">
+                        <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest pb-2 border-b border-slate-800/50">Lage-Infrastruktur (POIs)</h4>
+                        <ul class="space-y-3 text-xs">
+                            <li class="flex items-center justify-between">
+                                <span class="flex items-center text-slate-400">
+                                    <span class="mr-2 text-indigo-400">👶</span> Kita
+                                </span>
+                                <span id="poi-kita" class="font-bold text-white">-</span>
+                            </li>
+                            <li class="flex items-center justify-between">
+                                <span class="flex items-center text-slate-400">
+                                    <span class="mr-2 text-indigo-400">🏫</span> Schule (Grundschule)
+                                </span>
+                                <span id="poi-schule" class="font-bold text-white">-</span>
+                            </li>
+                            <li class="flex items-center justify-between">
+                                <span class="flex items-center text-slate-400">
+                                    <span class="mr-2 text-indigo-400">🩺</span> Ärzte & Apotheke
+                                </span>
+                                <span id="poi-aerzte" class="font-bold text-white">-</span>
+                            </li>
+                            <li class="flex items-center justify-between">
+                                <span class="flex items-center text-slate-400">
+                                    <span class="mr-2 text-indigo-400">🛒</span> Einkaufsmöglichkeiten
+                                </span>
+                                <span id="poi-einkaufen" class="font-bold text-white">-</span>
+                            </li>
+                            <li class="flex items-center justify-between">
+                                <span class="flex items-center text-slate-400">
+                                    <span class="mr-2 text-indigo-400">🏙️</span> Zentrum / City-Entfernung
+                                </span>
+                                <span id="poi-city" class="font-bold text-indigo-400">-</span>
+                            </li>
+                            <li class="flex items-center justify-between">
+                                <span class="flex items-center text-slate-400">
+                                    <span class="mr-2 text-indigo-400">✈️</span> Flughafen (DUS / DTM)
+                                </span>
+                                <span id="poi-flughafen" class="font-bold text-white">-</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="lg:col-span-4 grid grid-cols-1 gap-4 items-stretch">
+                        <div class="glass-card rounded-2xl p-4 border border-slate-800/80 space-y-2">
+                            <h5 class="text-[10px] font-bold text-slate-300 uppercase tracking-widest">Makrolage (Bochum)</h5>
+                            <div class="grid grid-cols-2 gap-3 text-[10px] leading-relaxed">
+                                <div class="space-y-1.5">
+                                    <span class="text-emerald-400 font-bold block">🟢 Vorteile</span>
+                                    <ul class="list-disc list-inside text-slate-400 space-y-1">
+                                        <li>Starke Universität (RU)</li>
+                                        <li>Strukturwandel etabliert</li>
+                                        <li>Zentrale Ruhrgebietslage</li>
+                                    </ul>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <span class="text-rose-400 font-bold block">🔴 Nachteile</span>
+                                    <ul class="list-disc list-inside text-slate-400 space-y-1">
+                                        <li>Arbeitslosigkeit &gt; Bund</li>
+                                        <li>Altindustrielles Image</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-card rounded-2xl p-4 border border-slate-800/80 space-y-2">
+                            <h5 class="text-[10px] font-bold text-slate-300 uppercase tracking-widest">Mikrolage (Hofstede)</h5>
+                            <div class="grid grid-cols-2 gap-3 text-[10px] leading-relaxed">
+                                <div class="space-y-1.5">
+                                    <span class="text-emerald-400 font-bold block">🟢 Vorteile</span>
+                                    <ul class="list-disc list-inside text-slate-400 space-y-1">
+                                        <li>Sehr ruhiges Wohnen</li>
+                                        <li>Direkte U35 Uni-Bahn</li>
+                                        <li>Hohe Mietnachfrage</li>
+                                    </ul>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <span class="text-rose-400 font-bold block">🔴 Nachteile</span>
+                                    <ul class="list-disc list-inside text-slate-400 space-y-1">
+                                        <li>Wenig Neubaugebiete</li>
+                                        <li>Punktuell Autobahnlärm</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RENT / TENANT TABLE (Full Width) -->
+            <section class="glass-card rounded-2xl p-6 shadow-xl space-y-4 mt-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                            <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                            <span>Mietaufstellung & Wohnungsstruktur</span>
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-1">Dynamische Verteilung der Wohneinheiten im Objekt basierend auf den Eingabewerten</p>
+                    </div>
+                    <span class="text-xs bg-indigo-500/15 text-indigo-400 font-semibold px-3 py-1.5 rounded-full border border-indigo-500/20">3 Wohneinheiten active</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-400 font-semibold text-[10px] uppercase tracking-wider">
+                                <th class="py-3 px-4">Einheit / Etage</th>
+                                <th class="py-3 px-4">Mietart</th>
+                                <th class="py-3 px-4 text-right">Fläche</th>
+                                <th class="py-3 px-4 text-right">Kaltmiete (KM)</th>
+                                <th class="py-3 px-4 text-right">Nebenkosten (NK)</th>
+                                <th class="py-3 px-4 text-right">Warmmiete (WM)</th>
+                                <th class="py-3 px-4 text-right">m²-Preis (Kalt)</th>
+                                <th class="py-3 px-4 pl-8">Hinweise aus Mietvertrag / Analyse</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rent-table-body" class="divide-y divide-slate-800/40 text-slate-300">
+                            <!-- Dynamisch befüllt -->
+                        </tbody>
+                        <tfoot class="border-t-2 border-slate-700 bg-slate-900/30 font-bold text-white">
+                            <tr id="rent-table-foot">
+                                <!-- Summenzeile -->
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+
+            <!-- KI-WERTERMITTLUNG & KAUFENTSCHEIDUNG (Full Width, Bottom) -->
+            <section class="glass-card rounded-2xl p-6 shadow-xl space-y-5 mt-6 border-2 border-indigo-600/40">
+                <div class="border-b border-slate-800 pb-4">
+                    <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                        <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>KI-Wertermittlung &amp; Kaufentscheidung (Zusammenfassung)</span>
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1">Einschätzung der KI bezüglich Kaufpreis-Fairness und schnelles Entscheidungsfazit</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+                    <div class="md:col-span-5 bg-slate-900/40 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+                        <div class="space-y-4">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Geschätzter Marktwert (KI)</span>
+                            <div class="flex items-baseline space-x-2">
+                                <span id="ki-val-estimation" class="text-3xl font-extrabold text-white tracking-tight">- €</span>
+                                <span id="ki-val-status" class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">Unterbewertet</span>
+                            </div>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Der geschätzte Marktwert basiert auf Lagedaten, Wohnfläche, Zustand und dem aktuellen Zinsumfeld der Stadt Bochum.
+                            </p>
+                        </div>
+                        
+                        <div class="mt-6 pt-4 border-t border-slate-800/80 space-y-2">
+                            <div class="flex items-center justify-between text-[10px] uppercase font-bold tracking-wider">
+                                <span class="text-slate-400">Kaufpreis</span>
+                                <span class="text-white">KI-Marktwert</span>
+                            </div>
+                            <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden border border-slate-700 relative">
+                                <div id="ki-value-bar-price" class="bg-indigo-500 h-full absolute left-0 z-10" style="width: 50%;"></div>
+                                <div id="ki-value-bar-estimate" class="bg-emerald-500/40 h-full absolute left-0" style="width: 70%;"></div>
+                            </div>
+                            <div class="flex justify-between text-[9px] text-slate-500 italic">
+                                <span id="ki-value-label-price">-</span>
+                                <span id="ki-value-label-estimate">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-7 bg-slate-900/40 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+                        <div class="space-y-4">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Kaufempfehlung &amp; Fazit</span>
+                            <div class="flex items-center space-x-3">
+                                <div id="ki-empfehlung-badge" class="font-black text-sm tracking-wider uppercase px-4 py-2 rounded-xl shadow-lg border">
+                                    -
+                                </div>
+                                <p id="ki-empfehlung-fazit" class="text-xs font-medium text-white">
+                                    KI-Bewertung wird geladen...
+                                </p>
+                            </div>
+                            <div class="border-t border-slate-800/80 pt-4">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2.5">Kernpunkte für deine Entscheidung</span>
+                                <ul id="ki-kernpunkte-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-300">
+                                    <!-- Dynamisch befüllt -->
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950/80 py-6 px-6 mt-auto">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+            <span>&copy; 2026 Immo-Check. Alle Rechte vorbehalten.</span>
+            <div class="flex space-x-6">
+                <a href="#" class="hover:text-indigo-400 transition">Datenschutz</a>
+                <a href="#" class="hover:text-indigo-400 transition">Impressum</a>
+                <a href="#" class="hover:text-indigo-400 transition">Support</a>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
