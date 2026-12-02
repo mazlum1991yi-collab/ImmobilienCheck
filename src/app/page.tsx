@@ -53,19 +53,25 @@ export default function LandingPage() {
     if (!hash) return;
 
     const targetId = hash.replace('#', '');
-    const el = document.getElementById(targetId);
-    if (el) {
-      // Instant alignment on initial mount prevents blank compositor states and delayed jumps
-      el.scrollIntoView({ behavior: 'auto', block: 'start' });
+    const alignHash = () => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        requestAnimationFrame(() => {
+          el.scrollIntoView({ behavior: 'auto', block: 'start' });
+        });
+      }
+    };
+
+    // Run after paint
+    if (document.readyState === 'complete') {
+      alignHash();
     } else {
-      // Fallback for late-rendering elements
-      const timer = setTimeout(() => {
-        const lateEl = document.getElementById(targetId);
-        if (lateEl) {
-          lateEl.scrollIntoView({ behavior: 'auto', block: 'start' });
-        }
-      }, 50);
-      return () => clearTimeout(timer);
+      window.addEventListener('load', alignHash, { once: true });
+      const timer = setTimeout(alignHash, 50);
+      return () => {
+        window.removeEventListener('load', alignHash);
+        clearTimeout(timer);
+      };
     }
   }, []);
 
@@ -354,7 +360,9 @@ export default function LandingPage() {
             ) : (
               <div className="flex items-center space-x-2 sm:space-x-3">
                 <button
-                  onClick={() => {
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
                     setAuthMode('login');
                     setShowAuthModal(true);
                   }}
@@ -363,7 +371,9 @@ export default function LandingPage() {
                   Anmelden
                 </button>
                 <button
-                  onClick={() => {
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
                     setAuthMode('register');
                     setShowAuthModal(true);
                   }}
@@ -372,6 +382,7 @@ export default function LandingPage() {
                   Konto erstellen
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     trackEvent('hero_cta_clicked', { source: 'header' });
                     scrollToAnchor('pricing');
@@ -385,6 +396,7 @@ export default function LandingPage() {
 
             {/* Mobile Hamburger Toggle Button */}
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="md:hidden p-1.5 text-slate-400 hover:text-white rounded-xl bg-slate-900 border border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
               aria-label="Menü öffnen"
@@ -399,6 +411,7 @@ export default function LandingPage() {
         {mobileMenuOpen && (
           <nav className="md:hidden pt-4 pb-2 border-t border-slate-850 mt-3 flex flex-col space-y-2.5">
             <button 
+              type="button"
               onClick={() => {
                 trackEvent('navigation_clicked', { link: 'how-it-works' });
                 scrollToAnchor('how-it-works');
@@ -409,6 +422,7 @@ export default function LandingPage() {
               So funktioniert es
             </button>
             <button 
+              type="button"
               onClick={() => {
                 trackEvent('navigation_clicked', { link: 'sample-analysis' });
                 scrollToAnchor('sample-analysis');
@@ -419,6 +433,7 @@ export default function LandingPage() {
               Beispielanalyse
             </button>
             <button 
+              type="button"
               onClick={() => {
                 trackEvent('navigation_clicked', { link: 'pricing' });
                 scrollToAnchor('pricing');
@@ -429,6 +444,7 @@ export default function LandingPage() {
               Pakete
             </button>
             <button 
+              type="button"
               onClick={() => {
                 trackEvent('navigation_clicked', { link: 'faq' });
                 scrollToAnchor('faq');
@@ -441,6 +457,7 @@ export default function LandingPage() {
             {!isLoggedIn && (
               <div className="pt-2 border-t border-slate-850 flex flex-col space-y-2 sm:hidden">
                 <button 
+                  type="button"
                   onClick={() => {
                     setAuthMode('login');
                     setShowAuthModal(true);
@@ -449,6 +466,17 @@ export default function LandingPage() {
                   className="text-left text-xs font-bold text-slate-300 hover:text-white py-2 px-3 rounded-xl hover:bg-slate-900/50 transition cursor-pointer"
                 >
                   Anmelden
+                </button>
+                <button 
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('register');
+                    setShowAuthModal(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="text-left text-xs font-bold text-indigo-400 hover:text-indigo-300 py-2 px-3 rounded-xl hover:bg-indigo-500/10 transition cursor-pointer"
+                >
+                  Konto erstellen
                 </button>
               </div>
             )}
@@ -810,7 +838,7 @@ export default function LandingPage() {
       </section>
 
       {/* 5. Interaktive Beispielanalyse */}
-      <section id="sample-analysis" className="scroll-mt-20 max-w-7xl w-full mx-auto px-6 py-20 space-y-12 relative z-10 text-center border-t border-slate-200 dark:border-slate-900">
+      <section id="sample-analysis" className="isolate scroll-mt-20 max-w-7xl w-full mx-auto px-6 py-20 space-y-12 relative z-10 text-center border-t border-slate-200 dark:border-slate-900">
         <div className="space-y-3.5 max-w-2xl mx-auto">
           <span className="text-[9px] text-[#635BFF] font-black uppercase tracking-widest">PRODUKTVORSCHAU</span>
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">Das fertige Gutachten im Überblick</h2>
@@ -1044,7 +1072,7 @@ export default function LandingPage() {
       </section>
 
       {/* 6. So funktioniert es */}
-      <section id="how-it-works" className="scroll-mt-20 max-w-7xl w-full mx-auto px-6 py-20 space-y-12 relative z-10 text-center border-t border-slate-200 dark:border-slate-900">
+      <section id="how-it-works" className="isolate scroll-mt-20 max-w-7xl w-full mx-auto px-6 py-20 space-y-12 relative z-10 text-center border-t border-slate-200 dark:border-slate-900">
         <div className="space-y-3.5 max-w-2xl mx-auto">
           <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">So einfach funktioniert es</h2>
           <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
@@ -1086,7 +1114,7 @@ export default function LandingPage() {
       </section>
 
       {/* 7. Pricing */}
-      <section id="pricing" className="scroll-mt-20 max-w-7xl mx-auto px-6 py-20 border-t border-slate-200 dark:border-slate-900 relative z-10 text-center">
+      <section id="pricing" className="isolate scroll-mt-20 max-w-7xl mx-auto px-6 py-20 border-t border-slate-200 dark:border-slate-900 relative z-10 text-center">
         <div className="max-w-2xl mx-auto space-y-4 mb-14">
           <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Wähle deine Immobilienanalyse</h2>
           <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm mx-auto leading-relaxed font-medium">
@@ -1578,7 +1606,7 @@ export default function LandingPage() {
       </section>
 
       {/* 10. FAQ */}
-      <section id="faq" className="scroll-mt-20 max-w-2xl w-full mx-auto px-6 py-20 space-y-12 relative z-10 text-left border-t border-slate-900/50">
+      <section id="faq" className="isolate scroll-mt-20 max-w-2xl w-full mx-auto px-6 py-20 space-y-12 relative z-10 text-left border-t border-slate-900/50">
         <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight text-center">Häufig gestellte Fragen</h2>
         
         <div className="space-y-4 font-semibold">

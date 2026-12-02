@@ -65,10 +65,7 @@ html.light,
   --font-mono: var(--font-geist-mono), monospace;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
+/* Scroll margin for sticky header offset */
 [id] {
   scroll-margin-top: 5rem;
 }

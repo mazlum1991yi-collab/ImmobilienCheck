@@ -977,7 +977,9 @@ function DashboardContent() {
             ) : (
               <div className="flex items-center space-x-2">
                 <button
-                  onClick={() => {
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
                     setAuthMode('login');
                     setShowAuthModal(true);
                   }}
@@ -986,7 +988,9 @@ function DashboardContent() {
                   Anmelden
                 </button>
                 <button
-                  onClick={() => {
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
                     setAuthMode('register');
                     setShowAuthModal(true);
                   }}
@@ -1061,8 +1065,12 @@ function DashboardContent() {
                   <div className="inline-flex p-3.5 bg-rose-500/10 rounded-2xl text-rose-450 border border-rose-500/20">
                     <Lock className="w-6 h-6" />
                   </div>
-                  <p className="text-xs text-slate-400 font-semibold">Dokumenten-Upload gesperrt. Du hast kein verbleibendes Guthaben.</p>
+                  <div className="space-y-1">
+                    <p className="text-xs text-slate-300 font-semibold">Dokumenten-Upload gesperrt: Du hast kein verbleibendes Guthaben.</p>
+                    <p className="text-[11px] text-indigo-400 font-medium">Tipp: Die manuelle Dateneingabe und das Demo-Objekt stehen dir weiterhin jederzeit 100% kostenlos zur Verfügung.</p>
+                  </div>
                   <button
+                    type="button"
                     onClick={() => router.push('/#pricing')}
                     className="bg-[#635BFF] hover:bg-[#5249f0] text-white font-bold text-xs py-2.5 px-6 rounded-xl transition cursor-pointer"
                   >
@@ -2119,7 +2127,7 @@ function DashboardContent() {
 
                         <div className="bg-slate-950/40 p-3 rounded-xl border border-slate-900 flex flex-col justify-between space-y-1">
                           <span className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Baujahr</span>
-                          <span className="font-bold text-white text-xs">{input.baujahr}</span>
+                          <span className="font-bold text-white text-xs">{input.baujahr && Number(input.baujahr) > 0 ? input.baujahr : 'nicht erfasst'}</span>
                         </div>
 
                         <div className="bg-slate-950/40 p-3 rounded-xl border border-slate-900 flex flex-col justify-between space-y-1">
@@ -2139,23 +2147,23 @@ function DashboardContent() {
 
                         <div className="bg-slate-950/40 p-3 rounded-xl border border-slate-900 flex flex-col justify-between space-y-1">
                           <span className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Effizienz</span>
-                          <span className="font-bold text-white text-xs">Klasse {result.energyClass}</span>
+                          <span className="font-bold text-white text-xs">{result.energyClass ? `Klasse ${result.energyClass}` : 'nicht erfasst'}</span>
                         </div>
 
                         <div className="bg-slate-950/40 p-3 rounded-xl border border-slate-900 flex flex-col justify-between space-y-1">
                           <span className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Energieträger</span>
-                          <span className="font-bold text-white text-xs truncate" title={input.energietraeger}>{input.energietraeger}</span>
+                          <span className="font-bold text-white text-xs truncate" title={input.energietraeger}>{input.energietraeger || 'nicht erfasst'}</span>
                         </div>
 
                         <div className="bg-slate-950/40 p-3 rounded-xl border border-slate-900 flex flex-col justify-between space-y-1">
                           <span className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Heizungsart</span>
-                          <span className="font-bold text-white text-xs truncate" title={input.heizungsart}>{input.heizungsart}</span>
+                          <span className="font-bold text-white text-xs truncate" title={input.heizungsart}>{input.heizungsart || 'nicht erfasst'}</span>
                         </div>
 
                         <div className="bg-slate-950/40 p-3 rounded-xl border border-slate-900 flex flex-col justify-between space-y-1">
                           <span className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Energiebedarf</span>
-                          <span className="font-bold text-white text-xs truncate" title={`${input.energiebedarf} kWh/(m²a)`}>
-                            {input.energiebedarf.toLocaleString('de-DE')} kWh/(m²a)
+                          <span className="font-bold text-white text-xs truncate" title={input.energiebedarf && Number(input.energiebedarf) > 0 ? `${input.energiebedarf} kWh/(m²a)` : 'nicht erfasst'}>
+                            {input.energiebedarf && Number(input.energiebedarf) > 0 ? `${Number(input.energiebedarf).toLocaleString('de-DE')} kWh/(m²a)` : 'nicht erfasst'}
                           </span>
                         </div>
 
@@ -2168,7 +2176,7 @@ function DashboardContent() {
                               </span>
                             )}
                           </div>
-                          <span className="font-bold text-white text-xs">{input.wohneinheiten} WE</span>
+                          <span className="font-bold text-white text-xs">{input.wohneinheiten && Number(input.wohneinheiten) > 0 ? `${input.wohneinheiten} WE` : 'nicht erfasst'}</span>
                           {input.wohneinheiten === 4 && (
                             <span className="text-[8.5px] text-rose-400 font-extrabold leading-tight block mt-1 print-text-danger">
                               Energieausweis nennt 3 Wohnungen – vor Kauf zu verifizieren.
@@ -2178,17 +2186,23 @@ function DashboardContent() {
 
                         <div className="bg-slate-950/40 p-3 rounded-xl border border-slate-900 flex flex-col justify-between space-y-1">
                           <span className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Grundstücksgröße</span>
-                          <span className="font-bold text-white text-xs">{formatNumberDE(result.propertyLandArea)} m²</span>
+                          <span className="font-bold text-white text-xs">
+                            {result.propertyLandArea && Number(result.propertyLandArea) > 0 ? `${formatNumberDE(result.propertyLandArea)} m²` : 'nicht erfasst'}
+                          </span>
                         </div>
 
                         <div className="bg-slate-950/40 p-3 rounded-xl border border-slate-900 flex flex-col justify-between space-y-1">
                           <span className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Bodenrichtwert</span>
-                          <span className="font-bold text-white text-xs">{formatNumberDE(result.landGuidelineValuePerSqm)} €/m²</span>
+                          <span className="font-bold text-white text-xs">
+                            {result.landGuidelineValuePerSqm && Number(result.landGuidelineValuePerSqm) > 0 ? `${formatNumberDE(result.landGuidelineValuePerSqm)} €/m²` : 'nicht erfasst'}
+                          </span>
                         </div>
 
                         <div className="bg-slate-950/40 p-3 rounded-xl border border-slate-900 flex flex-col justify-between space-y-1">
                           <span className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">Richtwert-Bodenwert</span>
-                          <span className="font-bold text-white text-xs">{formatCurrencyDE(result.guidelineLandValue, false)}</span>
+                          <span className="font-bold text-white text-xs">
+                            {result.guidelineLandValue && Number(result.guidelineLandValue) > 0 ? formatCurrencyDE(result.guidelineLandValue, false) : 'nicht erfasst'}
+                          </span>
                         </div>
                       </div>
 
@@ -3713,16 +3727,16 @@ function DashboardContent() {
                       <p className="text-slate-350 text-xs font-medium leading-relaxed">
                         Die künstliche Intelligenz bewertet die wirtschaftliche Attraktivität dieses Objekts basierend auf den finanziellen Kennzahlen, Renditen und Risiken als: <strong className="text-white">{result.recommendationText}</strong>.
                       </p>
-                      <p className="text-[10.5px] text-slate-500 italic">
-                        Hinweis: Der <strong>KI-Score</strong> bewertet die wirtschaftliche Attraktivität des Deals, während der <strong>DD-Score</strong> darunter die Vollständigkeit und Qualität der vorliegenden Prüfunterlagen misst.
+                      <p className="text-[10.5px] text-slate-400 leading-relaxed">
+                        Hinweis zum Unterschied: Der <strong className="text-indigo-300">KI-Score</strong> bewertet die wirtschaftliche Attraktivität des Deals (Rendite, Cashflow, Kaufpreis im Marktvergleich), während der <strong className="text-emerald-400">DD-Score</strong> darunter die formale Vollständigkeit und Qualität der vorliegenden Prüfunterlagen misst.
                       </p>
                     </div>
                     
                     <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-900 flex items-center justify-between gap-6 shrink-0 md:text-right">
-                      <div title="KI-Score = Wirtschaftliche Attraktivität des Investments (Rendite, Cashflow, Kaufpreis im Marktvergleich)" className="cursor-help">
+                      <div title="KI-Score: Wirtschaftliche Attraktivität des Investments (Rendite, Cashflow, Kaufpreis im Marktvergleich)" className="cursor-help">
                         <span className="text-[9.5px] text-slate-500 uppercase tracking-wider block font-bold">KI-Score (Deal)</span>
                         <span className="text-xl font-black text-indigo-300 block mt-0.5">{result.investmentScore} / 100</span>
-                        <span className="text-[8px] text-slate-500 font-semibold block">Wirtschaftlichkeit</span>
+                        <span className="text-[8px] text-slate-400 font-semibold block">Wirtschaftlichkeit</span>
                       </div>
                       <div className="border-l border-slate-900 pl-6">
                         <span className="text-[9.5px] text-slate-500 uppercase tracking-wider block font-bold">Empfehlung</span>

@@ -62,11 +62,13 @@ export function CentralUpload({
   // Upload Logic matching pdfParser.ts & PropertyInputs.tsx
   const processFiles = async (files: File[]) => {
     if (!isLoggedIn) {
-      alert("Dokumenten-Upload erfordert ein Konto. Bitte melde dich an oder erstelle ein kostenloses Konto, um Dokumente per KI analysieren zu lassen.");
+      alert("Dokumenten-Upload ist eine Premium-Funktion und erfordert ein Konto. Bitte melde dich an oder erstelle ein kostenloses Konto.");
       return;
     }
     if (credits <= 0) {
-      alert("Kein Guthaben verbleibend! Bitte lade Analysen auf, um neue Dokumente hochzuladen.");
+      if (confirm("Dein Analyse-Guthaben ist aufgebraucht. Möchtest du jetzt neue Analysen aufladen?")) {
+        window.location.href = '/#pricing';
+      }
       return;
     }
 
@@ -574,13 +576,21 @@ export function CentralUpload({
             <UploadCloud className="w-5 h-5 animate-pulse" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-white uppercase tracking-widest">Zentraler Dokumenten-Upload</h3>
+            <div className="flex items-center space-x-2">
+              <h3 className="text-sm font-bold text-white uppercase tracking-widest">Zentraler Dokumenten-Upload</h3>
+              {(!isLoggedIn || credits <= 0) && (
+                <span className="text-[9px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-lg">
+                  Guthaben erforderlich
+                </span>
+              )}
+            </div>
             <p className="text-[10px] text-slate-500 mt-0.5">Exposé, Grundbuch, Energieausweis per Drag &amp; Drop einlesen</p>
           </div>
         </div>
         
         <div className="flex items-center gap-2 self-start md:self-auto no-print">
           <button
+            type="button"
             onClick={handleLoadDemoDocs}
             className="bg-slate-850 border border-slate-800 hover:border-slate-700 text-slate-200 hover:text-white font-bold py-2 px-3 rounded-xl text-xs transition duration-150"
           >
@@ -595,7 +605,19 @@ export function CentralUpload({
         onDragOver={handleDrag}
         onDragLeave={handleDrag}
         onDrop={handleDrop}
-        onClick={() => fileInputRef.current?.click()}
+        onClick={() => {
+          if (!isLoggedIn) {
+            alert("Dokumenten-Upload ist eine Premium-Funktion und erfordert ein Konto. Bitte melde dich an oder erstelle ein kostenloses Konto.");
+            return;
+          }
+          if (credits <= 0) {
+            if (confirm("Dein Analyse-Guthaben ist aufgebraucht. Möchtest du jetzt neue Analysen aufladen?")) {
+              window.location.href = '/#pricing';
+            }
+            return;
+          }
+          fileInputRef.current?.click();
+        }}
         className={`border-2 border-dashed rounded-2xl p-6.5 text-center cursor-pointer transition relative no-print ${
           dragActive 
             ? 'border-indigo-500 bg-indigo-500/5' 

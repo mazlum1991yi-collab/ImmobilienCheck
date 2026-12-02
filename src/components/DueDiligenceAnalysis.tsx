@@ -646,37 +646,41 @@ export function DueDiligenceAnalysis({
         </div>
 
         {/* Explanatory Info Box for Scores */}
-        <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-xl p-2.5 text-[10.5px] text-slate-350 flex items-start gap-2 mb-3.5">
+        <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-xl p-3 text-[11px] text-slate-350 flex items-start gap-2.5 mb-3.5">
           <Info className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
-          <div>
-            <strong className="text-white">Zwei getrennte Bewertungsmaßstäbe:</strong> Der <strong className="text-indigo-300">KI-Score ({result.investmentScore || 43}/100)</strong> bewertet die <em>wirtschaftliche Attraktivität des Deals</em> (Rendite, Cashflow, Kaufpreis im Marktvergleich), während der <strong className="text-emerald-400">DD-Score ({docScore}/100)</strong> die <em>Vollständigkeit und formale Qualität der geprüften Unterlagen</em> misst.
+          <div className="space-y-1">
+            <strong className="text-white">Unterschied der beiden Scores auf einen Blick:</strong>
+            <div className="text-[10.5px] text-slate-350 leading-relaxed">
+              • <strong className="text-indigo-300">KI-Score ({result.investmentScore || 43}/100)</strong> = <em>Wirtschaftliche Attraktivität des Deals</em> (bewertet Rendite, Cashflow und Kaufpreis im Vergleich zum Markt).<br />
+              • <strong className="text-emerald-400">DD-Score ({docScore}/100)</strong> = <em>Vollständigkeit &amp; formale Qualität der geprüften Unterlagen</em> (misst, wie vollständig und rechtssicher die Dokumentenlage für den Kauf ist).
+            </div>
           </div>
         </div>
 
         {/* Key KPIs Grid including both KI-Score and DD-Score */}
         <div className="grid grid-cols-2 md:grid-cols-6 gap-3.5">
           <div 
-            className="bg-slate-950/45 p-3 rounded-2xl border border-slate-900/60 flex flex-col justify-between h-[72px] cursor-help group"
-            title="KI-Score = Wirtschaftliche Attraktivität des Investments (Rendite, Cashflow, Kaufpreis im Marktvergleich)"
+            className="bg-slate-950/45 p-3 rounded-2xl border border-slate-900/60 flex flex-col justify-between h-[80px] cursor-help group"
+            title="KI-Score: Bewertet die wirtschaftliche Attraktivität des Investments (Rendite, Cashflow, Marktpreis)"
           >
             <div className="flex items-center justify-between">
               <span className="text-[9px] text-indigo-400 font-bold uppercase tracking-wider">KI-Score (Deal)</span>
               <Info className="w-3 h-3 text-slate-600 group-hover:text-indigo-400 transition" />
             </div>
             <span className="text-base font-black text-indigo-300">{result.investmentScore || 43} <span className="text-[10px] text-slate-500 font-normal">/ 100</span></span>
-            <span className="text-[8px] text-slate-400 font-bold truncate">Wirtschaftlichkeit</span>
+            <span className="text-[7.5px] text-slate-400 font-semibold truncate" title="Wirtschaftliche Attraktivität">Wirtschaftl. Attraktivität</span>
           </div>
 
           <div 
-            className="bg-slate-950/45 p-3 rounded-2xl border border-slate-900/60 flex flex-col justify-between h-[72px] cursor-help group"
-            title="DD-Score = Vollständigkeit und Qualität der geprüften Unterlagen (Dokumenten-Prüftiefe)"
+            className="bg-slate-950/45 p-3 rounded-2xl border border-slate-900/60 flex flex-col justify-between h-[80px] cursor-help group"
+            title="DD-Score: Misst Vollständigkeit und Qualität der vorliegenden Unterlagen"
           >
             <div className="flex items-center justify-between">
               <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">DD-Score (Akten)</span>
               <Info className="w-3 h-3 text-slate-600 group-hover:text-emerald-400 transition" />
             </div>
             <span className="text-base font-black text-white">{docScore} <span className="text-[10px] text-slate-500 font-normal">/ 100</span></span>
-            <span className="text-[8px] text-emerald-400 font-bold">
+            <span className="text-[7.5px] text-emerald-400 font-semibold truncate" title="Vollständigkeit der Unterlagen">
               {docScore >= 85 ? '🟢 Aktenqualität hoch' : docScore >= 60 ? '🟡 Lückenhaft' : '🔴 Kritische Lücken'}
             </span>
           </div>
