@@ -1,10 +1,8 @@
-# Disallow crawlers from accessing legal draft pages and internal dashboard
 User-agent: *
 Disallow: /impressum
 Disallow: /datenschutz
 Disallow: /agb
+Disallow: /widerruf
 Disallow: /eigentuemer-information
-Disallow: /dashboard
-Disallow: /api/
-
-Sitemap: https://immo-check.de/sitemap.xml
+Disallow: /analyse
+Disallow: /konto

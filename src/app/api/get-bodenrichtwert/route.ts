@@ -2,26 +2,28 @@ import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
   try {
-    const { address, userApiKey } = await request.json();
-    if (!address) {
-      return NextResponse.json({ success: false, error: 'Address is missing' }, { status: 400 });
+    const { address } = await request.json();
+    if (!address || typeof address !== 'string') {
+      return NextResponse.json({ success: false, error: 'Adresse fehlt.' }, { status: 400 });
     }
 
-    // Prioritize server-side key, fallback to user key
-    const apiKey = process.env.GEMINI_API_KEY || userApiKey;
+    const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      return NextResponse.json({ 
-        success: false, 
-        error: 'Kein Gemini-API-Key hinterlegt. Bitte trage deinen API-Key in den Einstellungen ein.' 
-      }, { status: 400 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Die automatische Bodenrichtwert-Abfrage steht derzeit serverseitig nicht zur Verfügung. Bitte trage den Wert manuell aus BORIS ein.',
+        },
+        { status: 503 }
+      );
     }
 
     const addr = address.toLowerCase();
     let portalName = 'BORIS-D (Bund)';
     if (addr.includes('niedersachsen') || addr.includes('hannover')) {
-      portalName = 'LGLN Niedersachsen (https://immobilienmarkt.niedersachsen.de)';
-    } else if (addr.includes('nrw') || addr.includes('nordrhein-westfalen') || addr.includes('bochum') || addr.includes('essen') || addr.includes('dortmund') || addr.includes('duisburg') || addr.includes('gelsenkirchen') || addr.includes('herne') || addr.includes('köln') || addr.includes('düsseldorf')) {
-      portalName = 'BORIS NRW (https://www.boris.nrw.de)';
+      portalName = 'LGLN Niedersachsen (immobilienmarkt.niedersachsen.de)';
+    } else if (/nrw|nordrhein-westfalen|bochum|essen|dortmund|duisburg|gelsenkirchen|herne|köln|düsseldorf/.test(addr)) {
+      portalName = 'BORIS.NRW (boris.nrw.de)';
     } else if (addr.includes('bayern') || addr.includes('münchen')) {
       portalName = 'BORIS Bayern';
     } else if (addr.includes('berlin')) {
@@ -34,78 +36,71 @@ export async function POST(request: Request) {
       portalName = 'BORIS BW';
     }
 
-    const searchUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
-    
-    // Call 1: Google Search Grounding to find exact Bodenrichtwert of the street address
-    const searchResponse = await fetch(searchUrl, {
+    const modelUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent';
+
+    const searchResponse = await fetch(modelUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-goog-api-key': apiKey,
       },
       body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: `Ermittle den exakten amtlichen Bodenrichtwert für die Adresse "${address}" in Deutschland über das offizielle Portal ${portalName}. 
-Gesucht ist der Wert pro Quadratmeter (€/m²) für genau diese Straße und Hausnummer. Antworte mit dem genauen Richtwert in €/m² und nenne die Quelle.`
-          }]
-        }],
-        tools: [{
-          google_search: {}
-        }]
-      })
+        contents: [
+          {
+            parts: [
+              {
+                text: `Ermittle den amtlichen Bodenrichtwert für die Adresse "${address}" in Deutschland über ${portalName}. Gesucht ist der Wert in €/m². Antworte präzise mit Zahlenwert und Quelle.`,
+              },
+            ],
+          },
+        ],
+        tools: [{ google_search: {} }],
+      }),
     });
 
     if (!searchResponse.ok) {
       const errText = await searchResponse.text();
-      throw new Error(`Gemini-Suche fehlgeschlagen: ${errText}`);
+      return NextResponse.json({ success: false, error: `Suche fehlgeschlagen: ${errText}` }, { status: 502 });
     }
 
     const searchResult = await searchResponse.json();
     const searchOutputText = searchResult.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
-    // Call 2: Strict JSON parsing to extract the number
-    const parseResponse = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent', {
+    const parseResponse = await fetch(modelUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-goog-api-key': apiKey,
       },
       body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: `Lies den folgenden Text und extrahiere den darin genannten Bodenrichtwert als reine Zahl (z.B. 420 oder 770). 
-Falls kein genauer Wert genannt wird oder der Text unklar ist, schätze einen vernünftigen Bodenrichtwert für diese Adresse oder gib 0 zurück.
-Antworte AUSSCHLIESSLICH im folgenden JSON-Format:
-{
-  "bodenrichtwert": 420
-}
-
-Hier ist der Text:
-${searchOutputText}`
-          }]
-        }],
-        generationConfig: {
-          responseMimeType: 'application/json'
-        }
-      })
+        contents: [
+          {
+            parts: [
+              {
+                text: `Extrahiere aus dem folgenden Text den Bodenrichtwert als reine Zahl (z.B. 410). Falls unklar, gib 0 zurück. Antworte ausschließlich als JSON {"bodenrichtwert": 0}.\n\nText:\n${searchOutputText}`,
+              },
+            ],
+          },
+        ],
+        generationConfig: { responseMimeType: 'application/json' },
+      }),
     });
 
     if (!parseResponse.ok) {
-      const errText = await parseResponse.text();
-      throw new Error(`Gemini-Parsing fehlgeschlagen: ${errText}`);
+      return NextResponse.json({ success: true, bodenrichtwert: 0, sourceText: searchOutputText });
     }
 
     const parseResult = await parseResponse.json();
     const parseOutputText = parseResult.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
     const parsed = JSON.parse(parseOutputText.trim());
 
-    return NextResponse.json({ 
-      success: true, 
-      bodenrichtwert: parsed.bodenrichtwert || 0,
-      sourceText: searchOutputText
+    return NextResponse.json({
+      success: true,
+      bodenrichtwert: Number(parsed.bodenrichtwert) || 0,
+      sourceText: searchOutputText,
     });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Serverfehler';
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

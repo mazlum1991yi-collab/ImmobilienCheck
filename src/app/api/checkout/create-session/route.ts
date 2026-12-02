@@ -1,29 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { PACKAGES, PackageId } from '@/utils/packages';
 
 export async function POST(request: NextRequest) {
   try {
-    const { packageName, price, credits, email } = await request.json();
+    const { packageId, email, billingName } = await request.json();
+    const pkg = PACKAGES[packageId as PackageId];
 
-    if (!packageName || !price || !credits) {
-      return NextResponse.json({ success: false, error: 'Package details are missing.' }, { status: 400 });
+    if (!pkg) {
+      return NextResponse.json({ success: false, error: 'Ungültiges Paket ausgewählt.' }, { status: 400 });
     }
 
     const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
     if (!stripeSecretKey) {
-      return NextResponse.json({ 
-        success: false, 
-        error: 'Stripe keys are not configured. Running in simulator mode.',
-        fallback: true
-      }, { status: 501 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Stripe ist noch nicht konfiguriert — Demo-Bestellung wird ausgeführt.',
+          fallback: true,
+        },
+        { status: 501 }
+      );
     }
 
     const stripe = new Stripe(stripeSecretKey);
-
     const origin = request.nextUrl.origin;
 
     const session = await stripe.checkout.sessions.create({
-      payment_method_types: ['card', 'paypal', 'klarna'],
+      payment_method_types: ['card', 'sepa_debit', 'klarna'],
       mode: 'payment',
       customer_email: email || undefined,
       line_items: [
@@ -31,26 +35,28 @@ export async function POST(request: NextRequest) {
           price_data: {
             currency: 'eur',
             product_data: {
-              name: `Immo-Check: ${packageName}`,
-              description: `${credits} Analyse-Guthaben für Immobilien-Checks (Einmalzahlung, kein Abonnement)`,
+              name: `ImmoKenner · ${pkg.name}`,
+              description: `${pkg.credits} Analyse-Guthaben (Einmalzahlung inkl. 19 % MwSt., 12 Monate gültig)`,
             },
-            unit_amount: Math.round(price * 100), // in cents
+            unit_amount: Math.round(pkg.price * 100),
           },
           quantity: 1,
         },
       ],
       metadata: {
-        packageName,
-        credits: String(credits),
+        packageId: pkg.id,
+        packageName: pkg.name,
+        credits: String(pkg.credits),
         email: email || '',
+        billingName: billingName || '',
       },
-      success_url: `${origin}/dashboard?payment_status=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/?payment_status=cancel`,
+      success_url: `${origin}/konto?payment_status=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/#preise`,
     });
 
     return NextResponse.json({ success: true, url: session.url });
-  } catch (error: any) {
-    console.error('Error creating Stripe session:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Checkout-Fehler';
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

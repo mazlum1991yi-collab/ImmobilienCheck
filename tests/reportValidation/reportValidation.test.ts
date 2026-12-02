@@ -30,13 +30,14 @@ describe('Analysis and Report Validation tests', () => {
     };
 
     // Temporarily override NODE_ENV to production so it returns isValid: false instead of throwing
-    const oldEnv = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'production';
+    const env = process.env as Record<string, string | undefined>;
+    const oldEnv = env.NODE_ENV;
+    env.NODE_ENV = 'production';
 
     const status = validateAnalysisResult(mockResult);
     expect(status.isValid).toBe(false);
     expect(status.errors.some(e => e.includes('Kaufpreis-Inkonsistenz'))).toBe(true);
 
-    process.env.NODE_ENV = oldEnv;
+    env.NODE_ENV = oldEnv;
   });
 });

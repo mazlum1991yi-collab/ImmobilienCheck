@@ -78,8 +78,9 @@ describe('End-to-End Analysis Pipeline Integration tests', () => {
     expect(decision.economicsRating).toBe('akzeptabel');
 
     // 8. Validation Layer
-    const oldEnv = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'production';
+    const env = process.env as Record<string, string | undefined>;
+    const oldEnv = env.NODE_ENV;
+    env.NODE_ENV = 'production';
     const validationStatus = validateAnalysisResult({
       normalizedProperty,
       documentAnalysis,
@@ -90,6 +91,6 @@ describe('End-to-End Analysis Pipeline Integration tests', () => {
     });
     console.log('VALIDATION ERRORS:', validationStatus.errors);
     expect(validationStatus.isValid).toBe(true);
-    process.env.NODE_ENV = oldEnv;
+    env.NODE_ENV = oldEnv;
   });
 });

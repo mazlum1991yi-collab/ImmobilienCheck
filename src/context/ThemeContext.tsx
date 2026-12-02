@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-type Theme = 'dark' | 'light';
+type Theme = 'light' | 'dark';
 
 interface ThemeContextType {
   theme: Theme;
@@ -12,58 +12,48 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-const THEME_STORAGE_KEY = 'immo_theme';
-
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('light');
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     try {
-      const storedTheme = localStorage.getItem(THEME_STORAGE_KEY) as Theme | null;
-      if (storedTheme === 'light' || storedTheme === 'dark') {
-        setThemeState(storedTheme);
-        applyTheme(storedTheme);
-      } else {
-        // Default on first visit: always light mode
-        setThemeState('light');
-        applyTheme('light');
-      }
-    } catch (e) {
-      applyTheme('light');
+      const stored = localStorage.getItem('immokenner_theme');
+      const prefersDark =
+        typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const initial: Theme =
+        stored === 'dark' || stored === 'light'
+          ? stored
+          : prefersDark
+          ? 'dark'
+          : 'light';
+      applyTheme(initial);
+      setThemeState(initial);
+    } catch {
+      // ignore storage errors
     }
-    setMounted(true);
-
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === THEME_STORAGE_KEY && (e.newValue === 'light' || e.newValue === 'dark')) {
-        setThemeState(e.newValue);
-        applyTheme(e.newValue);
-      }
-    };
-
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  const applyTheme = (newTheme: Theme) => {
+  const applyTheme = (next: Theme) => {
     if (typeof document === 'undefined') return;
-    const root = document.documentElement;
-    root.classList.remove('light', 'dark');
-    root.classList.add(newTheme);
-    root.setAttribute('data-theme', newTheme);
+    document.documentElement.dataset.theme = next;
+    document.documentElement.classList.remove('light', 'dark');
+    document.documentElement.classList.add(next);
   };
 
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
-    applyTheme(newTheme);
+  const setTheme = (next: Theme) => {
+    setThemeState(next);
+    applyTheme(next);
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, newTheme);
-    } catch (e) {}
+      localStorage.setItem('immokenner_theme', next);
+    } catch {
+      // ignore storage errors
+    }
   };
 
   const toggleTheme = () => {
-    const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(nextTheme);
+    setTheme(theme === 'light' ? 'dark' : 'light');
   };
 
   return (
@@ -71,12 +61,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       {children}
     </ThemeContext.Provider>
   );
-};
+}
 
-export const useTheme = (): ThemeContextType => {
-  const context = useContext(ThemeContext);
-  if (!context) {
+export function useTheme() {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) {
     throw new Error('useTheme must be used within a ThemeProvider');
   }
-  return context;
-};
+  return ctx;
+}

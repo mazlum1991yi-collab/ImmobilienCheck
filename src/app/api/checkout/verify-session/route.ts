@@ -4,45 +4,46 @@ import Stripe from 'stripe';
 export async function GET(request: NextRequest) {
   try {
     const sessionId = request.nextUrl.searchParams.get('session_id');
-
     if (!sessionId) {
-      return NextResponse.json({ success: false, error: 'Session ID is missing.' }, { status: 400 });
+      return NextResponse.json({ success: false, error: 'Session-ID fehlt.' }, { status: 400 });
     }
 
     const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
     if (!stripeSecretKey) {
-      return NextResponse.json({ 
-        success: false, 
-        error: 'Stripe keys are not configured. Running in simulator mode.',
-        fallback: true
-      }, { status: 501 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Stripe nicht konfiguriert.',
+          fallback: true,
+        },
+        { status: 501 }
+      );
     }
 
     const stripe = new Stripe(stripeSecretKey);
-
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
     if (session.payment_status !== 'paid') {
-      return NextResponse.json({ 
-        success: false, 
-        error: 'Session is not paid.', 
-        status: session.payment_status 
-      }, { status: 402 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Zahlung wurde noch nicht abgeschlossen.',
+          status: session.payment_status,
+        },
+        { status: 402 }
+      );
     }
-
-    const credits = parseInt(session.metadata?.credits || '1', 10);
-    const email = session.metadata?.email || session.customer_details?.email || '';
-    const packageName = session.metadata?.packageName || '';
 
     return NextResponse.json({
       success: true,
-      credits,
-      email,
-      packageName,
+      credits: parseInt(session.metadata?.credits || '1', 10),
+      packageId: session.metadata?.packageId || 'zuhause',
+      packageName: session.metadata?.packageName || 'ImmoKenner Paket',
+      email: session.metadata?.email || session.customer_details?.email || '',
       paymentStatus: session.payment_status,
     });
-  } catch (error: any) {
-    console.error('Error verifying Stripe session:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Verifizierung fehlgeschlagen.';
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

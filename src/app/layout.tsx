@@ -1,12 +1,35 @@
 import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans, Fraunces, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
-import CookieConsent from "@/components/CookieConsent";
+import { AuthProvider } from "@/context/AuthContext";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { AuthModal } from "@/components/AuthModal";
+import { CheckoutModal } from "@/components/CheckoutModal";
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "Immo-Check | Smarte, KI-gestützte Immobilienanalyse",
-  description: "Rendite, Cashflow, Steuervorteile und Sanierungskosten auf einen Blick. Analysiere deine Immobilie oder dein Exposé-PDF in wenigen Sekunden.",
+  title: "ImmoKenner · Immobilie prüfen, bevor Sie unterschreiben",
+  description:
+    "ImmoKenner prüft Exposé und Unterlagen, bevor Sie eine Immobilie kaufen: Kosten, Lage, Widersprüche, Rendite und ein klarer Zielpreis. Für Ihr Zuhause und für Anleger.",
 };
 
 export const viewport: Viewport = {
@@ -24,7 +47,7 @@ export default function RootLayout({
   return (
     <html
       lang="de"
-      className="h-full antialiased light font-sans"
+      className={`${plusJakarta.variable} ${fraunces.variable} ${jetbrainsMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
@@ -32,21 +55,25 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                var stored = localStorage.getItem('immo_theme');
-                var theme = (stored === 'dark' || stored === 'light') ? stored : 'light';
+                var stored = localStorage.getItem('immokenner_theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = (stored === 'dark' || stored === 'light') ? stored : (prefersDark ? 'dark' : 'light');
+                document.documentElement.dataset.theme = theme;
                 document.documentElement.classList.remove('light', 'dark');
                 document.documentElement.classList.add(theme);
-                document.documentElement.setAttribute('data-theme', theme);
               } catch (e) {}
             `,
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col transition-colors duration-200 selection:bg-indigo-500/30 selection:text-indigo-200">
+      <body className="min-h-screen flex flex-col">
         <ThemeProvider>
           <AuthProvider>
-            {children}
-            <CookieConsent />
+            <SiteHeader />
+            <main className="flex-1">{children}</main>
+            <SiteFooter />
+            <AuthModal />
+            <CheckoutModal />
           </AuthProvider>
         </ThemeProvider>
       </body>
